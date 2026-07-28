@@ -39,9 +39,9 @@ All WebSocket communication uses UTF-8 JSON frames distinguished by a top-level 
 | Type | Payload Schema | Description |
 | :--- | :--- | :--- |
 | `CURSOR_MOVE` | `{ x: number, y: number }` | Broadcasts client cursor in **World Space** coordinates. |
-| `STROKE_START` | `{ strokeId, tool, color, size, startPoint: {x, y}, type, fillMode?, tolerance? }` | Initializes in-flight stroke or shape/fill operation (`type`: `freehand`, `spray`, `fill`, `line`, `rect`, `ellipse`, `arrow`, `triangle`, `diamond`, `rounded-rect`, `polygon`, `star`). |
+| `STROKE_START` | `{ strokeId, tool, opType, color, size, startPoint: {x, y}, fillMode?, tolerance? }` | Initializes in-flight stroke or shape/fill operation (`opType`: `freehand`, `spray`, `fill`, `line`, `rect`, `ellipse`, `arrow`, `triangle`, `diamond`, `rounded-rect`, `polygon`, `star`). |
 | `STROKE_POINTS` | `{ strokeId, points: Array<{x, y}> }` | Batched point chunk in World Space (~25ms buffer). |
-| `STROKE_END` | `{ strokeId, points: [...], shapeInfo?, type?, fillMode?, tolerance? }` | Finalizes stroke or shape/fill operation into server `opLog`. |
+| `STROKE_END` | `{ strokeId, points: [...], opType?, shapeInfo?, fillMode?, tolerance? }` | Finalizes stroke or shape/fill operation into server `opLog`. |
 | `UNDO` | `{}` | Requests **per-user local undo** for requesting socket. |
 | `REDO` | `{}` | Requests **per-user local redo** for requesting socket. |
 | `CLEAR_CANVAS` | `{}` | Requests canvas wipe for all clients. |
@@ -54,9 +54,9 @@ All WebSocket communication uses UTF-8 JSON frames distinguished by a top-level 
 | `USER_JOINED` | `{ user: {id, name, color}, presence: [...] }` | Broadcast to peers when a user connects. |
 | `USER_LEFT` | `{ userId: string, presence: [...] }` | Broadcast to peers when a user disconnects. |
 | `CURSOR_MOVE` | `{ userId: string, x: number, y: number }` | Relayed cursor coordinates in World Space. |
-| `STROKE_START` | `{ userId, strokeId, tool, color, size, startPoint, type, fillMode, tolerance }` | Relayed in-flight stroke/operation initialization. |
+| `STROKE_START` | `{ userId, strokeId, tool, opType, color, size, startPoint, fillMode, tolerance }` | Relayed in-flight stroke/operation initialization. |
 | `STROKE_POINTS` | `{ userId, strokeId, points: [...] }` | Relayed batched points chunk. |
-| `STROKE_END` | `{ userId, strokeId, points: [...], shapeInfo, type, fillMode, tolerance }` | Relayed stroke/operation finalization. |
+| `STROKE_END` | `{ userId, strokeId, points: [...], opType, shapeInfo, fillMode, tolerance }` | Relayed stroke/operation finalization. |
 | `SYNC_STATE` | `{ strokes: Array<Stroke>, triggeredBy: string, action: 'undo'\|'redo'\|'clear' }` | Authoritative state reset broadcast when history changes. |
 
 ---

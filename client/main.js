@@ -220,14 +220,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   ws.on('STROKE_START', (msg) => {
+    const strokeType = msg.opType || msg.strokeType || msg.tool || 'freehand';
     renderer.updateInFlightStroke({
       id: msg.strokeId,
       userId: msg.userId,
-      tool: msg.tool,
+      tool: msg.tool || strokeType,
       color: msg.color,
       size: msg.size,
       points: msg.startPoint ? [msg.startPoint] : [],
-      type: msg.type || msg.tool || 'freehand',
+      type: strokeType,
       fillMode: msg.fillMode || 'outline',
       tolerance: msg.tolerance || 32
     });
@@ -245,6 +246,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   ws.on('STROKE_END', (msg) => {
     const stroke = renderer.inFlightStrokes.get(msg.strokeId);
+    const strokeType = msg.opType || msg.strokeType || msg.tool || (stroke ? stroke.type : 'freehand');
+
     if (stroke) {
       if (Array.isArray(msg.points) && msg.points.length > 0) {
         stroke.points.push(...msg.points);
@@ -254,14 +257,14 @@ document.addEventListener('DOMContentLoaded', () => {
         stroke.shapeType = msg.shapeInfo.shapeType;
         stroke.shapeData = msg.shapeInfo.shapeData;
       }
-      if (msg.type) stroke.type = msg.type;
+      if (strokeType && strokeType !== 'STROKE_END') stroke.type = strokeType;
       if (msg.fillMode) stroke.fillMode = msg.fillMode;
 
       renderer.historyStrokes.push(stroke);
       renderer.removeInFlightStroke(msg.strokeId);
       renderer.redraw();
       updateMinimap();
-    } else if (msg.type === 'fill' || msg.tool === 'fill') {
+    } else if (strokeType === 'fill' || msg.tool === 'fill') {
       const fillStroke = {
         id: msg.strokeId,
         userId: msg.userId,

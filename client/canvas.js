@@ -292,8 +292,19 @@ class CanvasRenderer {
     }
 
     // C. Geometric Shape Tools (Line, Rectangle, Ellipse, Arrow, Triangle, Diamond, Rounded Rect, Polygon, Star)
-    if (['line', 'rect', 'ellipse', 'arrow', 'triangle', 'diamond', 'rounded-rect', 'polygon', 'star', 'shape'].includes(stroke.type) || (stroke.shapeType && stroke.shapeData)) {
-      this.renderShapeStroke(stroke);
+    let opType = stroke.opType || stroke.type || stroke.tool || 'freehand';
+    if (opType === 'STROKE_START' || opType === 'STROKE_END') {
+      opType = stroke.opType || stroke.tool || 'freehand';
+    }
+
+    const SHAPE_TYPES = [
+      'line', 'rect', 'rectangle', 'ellipse', 'circle', 'arrow',
+      'triangle', 'diamond', 'rhombus', 'rounded-rect', 'rounded_rect',
+      'polygon', 'hexagon', 'star', 'shape'
+    ];
+
+    if (SHAPE_TYPES.includes(opType) || (stroke.shapeType && stroke.shapeData)) {
+      this.renderShapeStroke(stroke, opType);
       ctx.restore();
       return;
     }
@@ -377,21 +388,22 @@ class CanvasRenderer {
   /**
    * Geometric Shapes Renderer (Line, Rectangle, Ellipse, Arrow, Magic Ink Shapes).
    */
-  renderShapeStroke(stroke) {
+  renderShapeStroke(stroke, resolvedType) {
     const ctx = this.ctx;
     const fillMode = stroke.fillMode === 'fill';
+    const shapeType = resolvedType || stroke.opType || stroke.type || stroke.tool;
 
     // Magic Ink Detected Shape format
-    if (stroke.type === 'shape' && stroke.shapeType && stroke.shapeData) {
+    if ((shapeType === 'shape' || stroke.type === 'shape') && stroke.shapeType && stroke.shapeData) {
       ctx.beginPath();
       const data = stroke.shapeData;
 
-      if (stroke.shapeType === 'circle') {
+      if (stroke.shapeType === 'circle' || stroke.shapeType === 'ellipse') {
         ctx.arc(data.cx, data.cy, data.r, 0, Math.PI * 2);
       } else if (stroke.shapeType === 'line') {
         ctx.moveTo(data.x1, data.y1);
         ctx.lineTo(data.x2, data.y2);
-      } else if (stroke.shapeType === 'rectangle') {
+      } else if (stroke.shapeType === 'rectangle' || stroke.shapeType === 'rect') {
         ctx.rect(data.x, data.y, data.width, data.height);
       }
       ctx.stroke();
@@ -407,11 +419,11 @@ class CanvasRenderer {
 
     ctx.beginPath();
 
-    if (stroke.type === 'line') {
+    if (shapeType === 'line') {
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
-    } else if (stroke.type === 'rect') {
+    } else if (shapeType === 'rect' || shapeType === 'rectangle') {
       const x = Math.min(p1.x, p2.x);
       const y = Math.min(p1.y, p2.y);
       const width = Math.abs(p2.x - p1.x);
@@ -421,7 +433,7 @@ class CanvasRenderer {
         ctx.fillRect(x, y, width, height);
       }
       ctx.strokeRect(x, y, width, height);
-    } else if (stroke.type === 'ellipse') {
+    } else if (shapeType === 'ellipse' || shapeType === 'circle') {
       const cx = (p1.x + p2.x) / 2;
       const cy = (p1.y + p2.y) / 2;
       const rx = Math.abs(p2.x - p1.x) / 2;
@@ -432,7 +444,7 @@ class CanvasRenderer {
         ctx.fill();
       }
       ctx.stroke();
-    } else if (stroke.type === 'triangle') {
+    } else if (shapeType === 'triangle') {
       const x = Math.min(p1.x, p2.x);
       const y = Math.min(p1.y, p2.y);
       const width = Math.abs(p2.x - p1.x);
@@ -447,7 +459,7 @@ class CanvasRenderer {
         ctx.fill();
       }
       ctx.stroke();
-    } else if (stroke.type === 'diamond') {
+    } else if (shapeType === 'diamond' || shapeType === 'rhombus') {
       const x = Math.min(p1.x, p2.x);
       const y = Math.min(p1.y, p2.y);
       const width = Math.abs(p2.x - p1.x);
@@ -463,7 +475,7 @@ class CanvasRenderer {
         ctx.fill();
       }
       ctx.stroke();
-    } else if (stroke.type === 'rounded-rect') {
+    } else if (shapeType === 'rounded-rect' || shapeType === 'rounded_rect') {
       const x = Math.min(p1.x, p2.x);
       const y = Math.min(p1.y, p2.y);
       const width = Math.abs(p2.x - p1.x);
@@ -489,7 +501,7 @@ class CanvasRenderer {
         ctx.fill();
       }
       ctx.stroke();
-    } else if (stroke.type === 'polygon') {
+    } else if (shapeType === 'polygon' || shapeType === 'hexagon') {
       const cx = (p1.x + p2.x) / 2;
       const cy = (p1.y + p2.y) / 2;
       const rx = Math.abs(p2.x - p1.x) / 2;
@@ -508,7 +520,7 @@ class CanvasRenderer {
         ctx.fill();
       }
       ctx.stroke();
-    } else if (stroke.type === 'star') {
+    } else if (shapeType === 'star') {
       const cx = (p1.x + p2.x) / 2;
       const cy = (p1.y + p2.y) / 2;
       const rx = Math.abs(p2.x - p1.x) / 2;
@@ -531,7 +543,7 @@ class CanvasRenderer {
         ctx.fill();
       }
       ctx.stroke();
-    } else if (stroke.type === 'arrow') {
+    } else if (shapeType === 'arrow') {
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();

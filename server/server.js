@@ -133,30 +133,34 @@ wss.on('connection', (socket) => {
           break;
 
         case 'STROKE_START':
-          drawingState.startStroke({
-            strokeId: data.strokeId,
-            userId: user.id,
-            tool: data.tool,
-            type: data.type,
-            color: data.color,
-            size: data.size,
-            startPoint: data.startPoint,
-            fillMode: data.fillMode,
-            tolerance: data.tolerance
-          });
+          {
+            const startOpType = data.opType || data.strokeType || data.tool || 'freehand';
+            drawingState.startStroke({
+              strokeId: data.strokeId,
+              userId: user.id,
+              tool: data.tool || startOpType,
+              opType: startOpType,
+              type: startOpType,
+              color: data.color,
+              size: data.size,
+              startPoint: data.startPoint,
+              fillMode: data.fillMode,
+              tolerance: data.tolerance
+            });
 
-          roomManager.broadcastOthers(user.id, {
-            type: 'STROKE_START',
-            userId: user.id,
-            strokeId: data.strokeId,
-            tool: data.tool,
-            type: data.type,
-            color: data.color,
-            size: data.size,
-            startPoint: data.startPoint,
-            fillMode: data.fillMode,
-            tolerance: data.tolerance
-          });
+            roomManager.broadcastOthers(user.id, {
+              type: 'STROKE_START',
+              userId: user.id,
+              strokeId: data.strokeId,
+              tool: data.tool || startOpType,
+              opType: startOpType,
+              color: data.color,
+              size: data.size,
+              startPoint: data.startPoint,
+              fillMode: data.fillMode,
+              tolerance: data.tolerance
+            });
+          }
           break;
 
         case 'STROKE_POINTS':
@@ -171,20 +175,23 @@ wss.on('connection', (socket) => {
           break;
 
         case 'STROKE_END':
-          drawingState.endStroke(data.strokeId, data.points, data.shapeInfo);
+          {
+            const endOpType = data.opType || data.strokeType || data.tool;
+            drawingState.endStroke(data.strokeId, data.points, data.shapeInfo, endOpType, data.fillMode);
 
-          roomManager.broadcastOthers(user.id, {
-            type: 'STROKE_END',
-            userId: user.id,
-            strokeId: data.strokeId,
-            tool: data.tool,
-            type: data.type,
-            color: data.color,
-            points: data.points,
-            shapeInfo: data.shapeInfo,
-            fillMode: data.fillMode,
-            tolerance: data.tolerance
-          });
+            roomManager.broadcastOthers(user.id, {
+              type: 'STROKE_END',
+              userId: user.id,
+              strokeId: data.strokeId,
+              tool: data.tool || endOpType,
+              opType: endOpType,
+              color: data.color,
+              points: data.points,
+              shapeInfo: data.shapeInfo,
+              fillMode: data.fillMode,
+              tolerance: data.tolerance
+            });
+          }
           break;
 
         case 'UNDO':

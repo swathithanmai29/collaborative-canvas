@@ -32,18 +32,19 @@ class DrawingState {
    * Initializes a new in-flight stroke when client sends STROKE_START.
    */
   startStroke(strokeData) {
-    const { strokeId, userId, tool, color, size, startPoint, type, fillMode, tolerance, shapeType, shapeData } = strokeData;
-    
+    const { strokeId, userId, tool, color, size, startPoint, type, opType, strokeType, fillMode, tolerance, shapeType, shapeData } = strokeData;
+    const resolvedType = opType || strokeType || type || tool || 'freehand';
+
     const stroke = {
       id: strokeId,
       userId,
-      tool: tool || 'brush',
+      tool: tool || resolvedType,
       color: color || '#00F0FF',
       size: size || 5,
       points: startPoint ? [startPoint] : [],
       isUndone: false,
       timestamp: Date.now(),
-      type: type || tool || 'freehand',
+      type: resolvedType,
       fillMode: fillMode || 'outline',
       tolerance: tolerance || 32,
       shapeType: shapeType || null,
@@ -68,7 +69,7 @@ class DrawingState {
   /**
    * Finalizes an in-flight stroke and commits it to the server operation log.
    */
-  endStroke(strokeId, finalPoints, shapeInfo) {
+  endStroke(strokeId, finalPoints, shapeInfo, opType, fillMode) {
     const stroke = this.activeStrokes.get(strokeId);
     if (!stroke) return null;
 
@@ -76,9 +77,16 @@ class DrawingState {
       stroke.points.push(...finalPoints);
     }
 
+    if (opType && opType !== 'STROKE_END') {
+      stroke.type = opType;
+    }
+    if (fillMode) {
+      stroke.fillMode = fillMode;
+    }
+
     // Apply Magic Ink shape recognition metadata if provided
     if (shapeInfo) {
-      stroke.type = shapeInfo.type || 'shape';
+      stroke.type = shapeInfo.type || stroke.type || 'shape';
       stroke.shapeType = shapeInfo.shapeType;
       stroke.shapeData = shapeInfo.shapeData;
     }
@@ -87,10 +95,8 @@ class DrawingState {
     this.activeStrokes.delete(strokeId);
     this.opLog.push(stroke);
 
-    // New action by user clears that user's redo stack
-    if (this.userRedoStacks.has(stroke.userId)) {
-      this.userRedoStacks.set(stroke.userId, []);
-    }
+    // New drawing action clears redo stack
+    this.redoStack = [];
 
     return stroke;
   }
