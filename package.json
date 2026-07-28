@@ -1,0 +1,24 @@
+{
+  "name": "canvasly",
+  "version": "1.0.0",
+  "description": "Canvasly - Real-time collaborative drawing canvas web application built with Vanilla JS, HTML5 Canvas, Node.js, and native WebSockets.",
+  "main": "server/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "keywords": [
+    "canvas",
+    "real-time",
+    "websockets",
+    "collaborative",
+    "vanilla-js",
+    "canvasly"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

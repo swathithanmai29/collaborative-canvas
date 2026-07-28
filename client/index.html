@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canvasly | Real-Time Collaborative Workspace</title>
+  
+  <!-- Modern Typography from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Main Studio Workspace Container -->
+  <div id="app-container" class="theme-dark">
+    
+    <!-- Top Bar Navigation & Status -->
+    <header class="studio-header">
+      <div class="header-left">
+        <div class="brand-logo" title="Canvasly Studio">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"></path>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+            <path d="M2 2l7.586 7.586"></path>
+            <circle cx="11" cy="11" r="2"></circle>
+          </svg>
+          <span class="brand-title">Canvas<span class="brand-accent">ly</span></span>
+        </div>
+
+        <!-- Connection Status Indicator -->
+        <div id="connection-status" class="status-badge connecting">
+          <span class="status-dot"></span>
+          <span id="status-text">Connecting...</span>
+        </div>
+      </div>
+
+      <!-- Online Collaborators Presence Bar & Viewport Controls -->
+      <div class="header-right">
+        <!-- Zoom Level Indicator & Reset View -->
+        <div class="zoom-controls">
+          <button id="btn-reset-view" class="zoom-btn" title="Reset Viewport (Ctrl+0)" data-tooltip="Reset Zoom (Ctrl+0)">
+            <span id="zoom-level-val">100%</span>
+          </button>
+        </div>
+
+        <div class="presence-label">Collaborators</div>
+        <div id="presence-container" class="presence-chips">
+          <!-- Dynamic presence chips injected via JS -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Floating Top Studio Toolbar (Primary Tools, Color, Size, Canvas Settings, Actions) -->
+    <aside class="floating-toolbar">
+      <!-- Canvas Settings Section (Theme & Grid Options) -->
+      <div class="toolbar-group local-pref-section">
+        <button id="btn-theme-toggle" class="tool-btn pref-btn" data-tooltip="Toggle Canvas Theme (Dark / Light)">
+          <svg id="icon-theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg id="icon-theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <select id="bg-pattern-select" class="pattern-select" data-tooltip="Canvas Background Pattern">
+          <option value="dot-grid">Dot Grid</option>
+          <option value="line-grid">Line Grid</option>
+          <option value="blueprint-grid">Blueprint</option>
+          <option value="plain">Plain</option>
+        </select>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Primary Drawing Tools -->
+      <div class="toolbar-group tool-selection">
+        <button id="tool-brush" class="tool-btn active" data-tooltip="Brush (B)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path>
+            <path d="M2 2l7.586 7.586"></path>
+          </svg>
+          <span class="btn-label">Draw</span>
+        </button>
+
+        <button id="tool-eraser" class="tool-btn" data-tooltip="Eraser (E)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 20H7L3 16C2.5 15.5 2.5 14.7 3 14.2L13.2 4C13.7 3.5 14.5 3.5 15 4L20 9C20.5 9.5 20.5 10.3 20 10.8L10 20.8"></path>
+          </svg>
+          <span class="btn-label">Erase</span>
+        </button>
+
+        <button id="tool-spray" class="tool-btn" data-tooltip="Spray Brush (S)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+            <circle cx="8" cy="9" r="1" fill="currentColor"></circle>
+            <circle cx="16" cy="10" r="1" fill="currentColor"></circle>
+            <circle cx="10" cy="15" r="1" fill="currentColor"></circle>
+            <circle cx="15" cy="15" r="1" fill="currentColor"></circle>
+            <circle cx="6" cy="13" r="1" fill="currentColor"></circle>
+            <circle cx="18" cy="13" r="1" fill="currentColor"></circle>
+            <circle cx="12" cy="6" r="1" fill="currentColor"></circle>
+            <circle cx="12" cy="18" r="1" fill="currentColor"></circle>
+          </svg>
+          <span class="btn-label">Spray</span>
+        </button>
+
+        <button id="tool-fill" class="tool-btn" data-tooltip="Fill Bucket (F)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 11L13 5L3 15L9 21L19 11Z"></path>
+            <path d="M11 7L17 13"></path>
+            <path d="M22 20C22 21.1 21.1 22 20 22C18.9 22 18 21.1 18 20C18 19 20 16.5 20 16.5C20 16.5 22 19 22 20Z" fill="currentColor"></path>
+          </svg>
+          <span class="btn-label">Fill</span>
+        </button>
+
+        <button id="tool-pan" class="tool-btn" data-tooltip="Pan Canvas (Space / H)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
+            <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v6"></path>
+            <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
+            <path d="M18 8a2 2 0 0 1 2 2v4a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-3"></path>
+          </svg>
+          <span class="btn-label">Pan</span>
+        </button>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Color Palette Swatches -->
+      <div class="toolbar-group color-section">
+        <label class="section-label">Palette</label>
+        <div id="palette-swatches" class="swatch-strip">
+          <button class="swatch active" data-color="#00F0FF" style="--swatch-color: #00F0FF;" data-tooltip="Cyber Cyan"></button>
+          <button class="swatch" data-color="#FF2A85" style="--swatch-color: #FF2A85;" data-tooltip="Neon Pink"></button>
+          <button class="swatch" data-color="#00FF87" style="--swatch-color: #00FF87;" data-tooltip="Electric Mint"></button>
+          <button class="swatch" data-color="#FFB800" style="--swatch-color: #FFB800;" data-tooltip="Amber Gold"></button>
+          <button class="swatch" data-color="#9D00FF" style="--swatch-color: #9D00FF;" data-tooltip="Vivid Purple"></button>
+          <button class="swatch" data-color="#111827" style="--swatch-color: #111827;" data-tooltip="Jet Black"></button>
+          
+          <div class="custom-color-wrapper" data-tooltip="Choose Custom Color">
+            <input type="color" id="custom-color-picker" value="#00F0FF">
+            <div class="color-picker-icon">+</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Stroke Width Slider -->
+      <div class="toolbar-group size-section">
+        <div class="size-header">
+          <label for="stroke-size" class="section-label">Size</label>
+          <span id="size-display-val" class="size-value">6px</span>
+        </div>
+        <div class="slider-wrapper">
+          <input type="range" id="stroke-size" min="1" max="100" value="6" step="1" class="studio-slider" data-tooltip="Stroke Width (1-100px)">
+          <div id="live-size-preview" class="live-size-dot"></div>
+        </div>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- Undo / Redo / Replay / Clear Actions -->
+      <div class="toolbar-group actions-section">
+        <button id="btn-undo" class="action-btn" data-tooltip="Undo Local Stroke (Ctrl+Z)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7v6h6"></path>
+            <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+          </svg>
+          <span class="btn-label">Undo</span>
+        </button>
+
+        <button id="btn-redo" class="action-btn" data-tooltip="Redo Local Stroke (Ctrl+Y)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 7v6h-6"></path>
+            <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path>
+          </svg>
+          <span class="btn-label">Redo</span>
+        </button>
+
+        <button id="btn-download" class="action-btn" data-tooltip="Download Canvas (PNG)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="btn-label">Download</span>
+        </button>
+
+        <button id="btn-open-replay" class="action-btn" data-tooltip="Timelapse Replay & Export">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="10 8 16 12 10 16 10 8"></polygon>
+          </svg>
+          <span class="btn-label">Replay</span>
+        </button>
+
+        <button id="btn-clear" class="action-btn danger" data-tooltip="Clear Canvas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"></path>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="toolbar-divider"></div>
+
+      <!-- User Profile Chip -->
+      <div class="toolbar-group user-profile-section">
+        <div id="self-profile-chip" class="user-chip" data-tooltip="Your User Profile">
+          <span id="self-color-dot" class="user-color-dot" style="background-color: #00F0FF;"></span>
+          <span id="self-user-name" class="user-name">You</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Studio Workspace Body Container -->
+    <div class="studio-workspace-body">
+      
+      <!-- Slim Vertical Shapes Rail (Docked ONLY to Left Edge) -->
+      <aside id="left-shapes-rail" class="left-shapes-rail">
+        <button id="tool-line" class="shape-rail-btn" data-tooltip="Line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="20" x2="20" y2="4"></line>
+          </svg>
+        </button>
+
+        <button id="tool-rect" class="shape-rail-btn" data-tooltip="Rectangle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+          </svg>
+        </button>
+
+        <button id="tool-ellipse" class="shape-rail-btn" data-tooltip="Ellipse">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8"></circle>
+          </svg>
+        </button>
+
+        <button id="tool-triangle" class="shape-rail-btn" data-tooltip="Triangle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 4 20 20 4 20"></polygon>
+          </svg>
+        </button>
+
+        <button id="tool-diamond" class="shape-rail-btn" data-tooltip="Diamond">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 3 21 12 12 21 3 12"></polygon>
+          </svg>
+        </button>
+
+        <button id="tool-rounded-rect" class="shape-rail-btn" data-tooltip="Rounded Rect">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="5" ry="5"></rect>
+          </svg>
+        </button>
+
+        <button id="tool-polygon" class="shape-rail-btn" data-tooltip="Polygon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 20 7 20 17 12 22 4 17 4 7"></polygon>
+          </svg>
+        </button>
+
+        <button id="tool-star" class="shape-rail-btn" data-tooltip="Star">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </button>
+
+        <button id="tool-arrow" class="shape-rail-btn" data-tooltip="Arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="19" x2="19" y2="5"></line>
+            <polyline points="10 5 19 5 19 14"></polyline>
+          </svg>
+        </button>
+
+        <div class="rail-divider"></div>
+
+        <button id="btn-shape-style-toggle" class="shape-rail-btn toggle-btn" data-tooltip="Fill / Outline Mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2" id="icon-shape-outline-svg" fill="none"></rect>
+          </svg>
+        </button>
+
+        <button id="btn-magic-ink" class="shape-rail-btn toggle-btn active" data-tooltip="Magic Ink Auto-Snap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+          </svg>
+        </button>
+      </aside>
+
+      <!-- Canvas Workspace Viewport -->
+      <main class="canvas-viewport" id="canvas-viewport">
+        <!-- HTML5 Drawing Canvas -->
+        <canvas id="drawing-canvas"></canvas>
+
+        <!-- Custom Brush Cursor Follower -->
+        <div id="custom-cursor" class="brush-cursor"></div>
+
+        <!-- Live Remote User Cursors Overlay Container -->
+        <div id="cursors-container" class="remote-cursors-layer"></div>
+
+        <!-- Minimap Widget (Bottom Right Overlay) -->
+        <div id="minimap-container" class="minimap-panel" title="Canvas Minimap">
+          <canvas id="minimap-canvas" width="160" height="100"></canvas>
+          <span class="minimap-label">Minimap</span>
+        </div>
+
+        <!-- Timelapse Replay Bar Overlay -->
+        <div id="timelapse-bar" class="timelapse-panel hidden">
+          <button id="btn-replay-play" class="replay-btn" title="Play / Pause Replay">
+            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" class="hidden"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+
+          <div class="replay-scrubber-wrapper">
+            <input type="range" id="replay-scrubber" min="0" max="100" value="0" step="1">
+          </div>
+
+          <select id="replay-speed" class="speed-select" title="Replay Speed">
+            <option value="1">1x Speed</option>
+            <option value="2">2x Speed</option>
+            <option value="4">4x Speed</option>
+          </select>
+
+          <button id="btn-export-webm" class="action-btn-text highlight" title="Export Timelapse WebM Video">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export Video</span>
+          </button>
+
+          <button id="btn-close-replay" class="close-btn" title="Exit Replay">&times;</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Client Application Scripts -->
+  <script src="websocket.js"></script>
+  <script src="shape-detector.js"></script>
+  <script src="canvas.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
